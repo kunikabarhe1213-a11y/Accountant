@@ -58,6 +58,9 @@ export const api = {
     const params = new URLSearchParams({ from, to, type });
     return request(`/api/statement?${params.toString()}`);
   },
+  importStatement: (payload) =>
+    request('/api/statement/import', { method: 'POST', body: payload }),
+  getStatementInboxStatus: () => request('/api/statement/inbox-status'),
 
   // Audit Log
   getAuditLogs: (limit = 50) => request(`/api/audit?limit=${limit}`),

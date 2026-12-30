@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react';
+import { api } from '../api.js';
 import { formatDateSlash, formatPlainNumber } from '../utils/format.js';
 
 const PRESETS = [
@@ -17,8 +19,55 @@ export default function BankStatementPage({
   onToChange,
   onTypeChange,
   onPresetSelect,
+  onImported,
 }) {
+  const [importing, setImporting] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [importNotice, setImportNotice] = useState(null);
+  const fileRef = useRef(null);
+
   const activePreset = PRESETS.find((p) => p.from === fromDate && p.to === toDate)?.id || null;
+
+  const handleImportFile = (file) => {
+    if (!file) return;
+    const lower = (file.name || '').toLowerCase();
+    if (!lower.endsWith('.csv') && !lower.endsWith('.xlsx')) {
+      setImportNotice({ tone: 'error', text: 'Please upload a .csv or .xlsx bank statement file.' });
+      return;
+    }
+
+    setImporting(true);
+    setImportNotice(null);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const res = await api.importStatement({
+          filename: file.name,
+          dataBase64: String(reader.result || ''),
+          autoSetOpening: false,
+        });
+        setImportNotice({
+          tone: 'success',
+          text: `Imported ${res.importedCount} new ${
+            res.importedCount === 1 ? 'entry' : 'entries'
+          } from ${res.filename}${
+            res.skippedCount > 0 ? ` (${res.skippedCount} duplicate(s) skipped)` : ''
+          }.`,
+        });
+        if (onImported) await onImported(res);
+      } catch (err) {
+        setImportNotice({ tone: 'error', text: err.message || 'Statement import failed.' });
+      } finally {
+        setImporting(false);
+        if (fileRef.current) fileRef.current.value = '';
+      }
+    };
+    reader.onerror = () => {
+      setImporting(false);
+      setImportNotice({ tone: 'error', text: 'Could not read the selected file.' });
+    };
+    reader.readAsDataURL(file);
+  };
 
   const openingBalance = data?.openingBalance ?? 0;
   const periodCredit = data?.periodCredit ?? 0;
@@ -94,6 +143,32 @@ export default function BankStatementPage({
           {error && (
             <div className="bg-debit-container border border-debit/30 text-on-debit-container rounded-md px-gutter-md py-gutter-sm font-body text-body-md">
               {error}
+            </div>
+          )}
+
+          {importNotice && (
+            <div
+              role="status"
+              className={`flex items-center justify-between px-gutter-md py-gutter-sm rounded border ${
+                importNotice.tone === 'error'
+                  ? 'bg-debit-container border-debit/30 text-on-debit-container'
+                  : 'bg-credit-container border-credit/30 text-on-credit-container'
+              }`}
+            >
+              <div className="flex items-center gap-gutter-sm">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  {importNotice.tone === 'error' ? 'error' : 'check_circle'}
+                </span>
+                <span className="font-body text-body-md">{importNotice.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setImportNotice(null)}
+                aria-label="Dismiss message"
+                className="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-black/5"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
             </div>
           )}
 
@@ -193,13 +268,52 @@ export default function BankStatementPage({
               </div>
             </div>
 
-            <span className="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap">
-              {rows.length} {rows.length === 1 ? 'entry' : 'entries'} · Chronological order
-            </span>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <span className="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap">
+                {rows.length} {rows.length === 1 ? 'entry' : 'entries'} · Chronological order
+              </span>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".csv,.xlsx"
+                onChange={(e) => handleImportFile(e.target.files?.[0])}
+                className="sr-only"
+              />
+              <button
+                type="button"
+                disabled={importing}
+                onClick={() => fileRef.current?.click()}
+                className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors whitespace-nowrap disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  upload_file
+                </span>
+                <span>{importing ? 'Uploading...' : 'Upload Statement'}</span>
+              </button>
+            </div>
           </div>
 
+          <p className="font-label text-label-sm text-light-on-surface-variant">
+            Drop a <span className="font-mono">.csv</span> / <span className="font-mono">.xlsx</span> statement onto the table below, click <strong>Upload Statement</strong>, or place files in <span className="font-mono">server/data/statement-inbox/</span> for automatic import.
+          </p>
+
           {/* Exact Bank Statement Grid Format */}
-          <section aria-label="Statement Ledger" className="bg-white p-gutter-md lg:p-gutter-lg border border-light-outline-variant shadow-sm overflow-x-auto">
+          <section
+            aria-label="Statement Ledger"
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              handleImportFile(e.dataTransfer.files?.[0]);
+            }}
+            className={`bg-white p-gutter-md lg:p-gutter-lg border-2 transition-colors shadow-sm overflow-x-auto ${
+              dragging ? 'border-dashed border-light-primary bg-light-surface-container-low/50' : 'border border-light-outline-variant'
+            }`}
+          >
             <table className="w-full min-w-[920px] border-collapse border border-[#222222] text-[13px] leading-[1.35] text-[#111111] font-sans">
               <thead>
                 <tr className="bg-white">

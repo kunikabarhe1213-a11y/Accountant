@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { getActiveTransactions, getPrimaryAccount } from '../db.js';
 import { computeStatement, isValidISODate } from '../utils/ledger.js';
+import { importStatementBuffer } from '../utils/statementImport.js';
+import { getInboxStatus } from '../utils/statementWatcher.js';
 
 const router = Router();
 
@@ -32,6 +34,41 @@ router.get('/', (req, res) => {
     },
     ...result.statement,
   });
+});
+
+// GET /api/statement/inbox-status
+router.get('/inbox-status', (_req, res) => {
+  return res.json(getInboxStatus());
+});
+
+// POST /api/statement/import
+router.post('/import', async (req, res) => {
+  try {
+    const filename = String(req.body?.filename || '').trim();
+    const dataBase64 = String(req.body?.dataBase64 || '');
+    const autoSetOpening = Boolean(req.body?.autoSetOpening);
+
+    if (!filename || !dataBase64) {
+      return res.status(400).json({ error: 'Statement filename and file contents are required.' });
+    }
+
+    const match = dataBase64.match(/^data:[^;]+;base64,(.+)$/s);
+    const buffer = Buffer.from(match ? match[1] : dataBase64, 'base64');
+    if (buffer.length === 0) {
+      return res.status(400).json({ error: 'Uploaded statement file is empty.' });
+    }
+
+    const result = await importStatementBuffer({
+      buffer,
+      filename,
+      actor: { id: req.user.id, name: req.user.name },
+      autoSetOpening,
+    });
+
+    return res.status(201).json({ ok: true, ...result });
+  } catch (err) {
+    return res.status(400).json({ error: err.message || 'Failed to import bank statement.' });
+  }
 });
 
 export default router;

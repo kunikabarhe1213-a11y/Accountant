@@ -9,6 +9,7 @@ import dashboardRoutes from './routes/dashboard.js';
 import transactionsRoutes from './routes/transactions.js';
 import statementRoutes from './routes/statement.js';
 import auditRoutes from './routes/audit.js';
+import { startStatementWatcher } from './utils/statementWatcher.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -79,6 +80,7 @@ app.use((err, _req, res, _next) => {
 });
 
 if (!process.env.VERCEL) {
+  startStatementWatcher();
   app.listen(PORT, () => {
     console.log(`ArthaLedger API running at http://localhost:${PORT}`);
   });

@@ -254,6 +254,16 @@ export default function App() {
             setStmtFrom(from);
             setStmtTo(to);
           }}
+          onImported={async (res) => {
+            if (res?.dateRange?.from && res?.dateRange?.to) {
+              const nextFrom = res.dateRange.from < stmtFrom ? res.dateRange.from : stmtFrom;
+              const nextTo = res.dateRange.to > stmtTo ? res.dateRange.to : stmtTo;
+              setStmtFrom(nextFrom);
+              setStmtTo(nextTo);
+            }
+            showToast(`Statement imported: ${res.importedCount} new entries.`);
+            await refreshAll();
+          }}
         />
       )}
 
