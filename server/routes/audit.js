@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db, getPrimaryAccount } from '../db.js';
 import { fromPaise, toPaise } from '../utils/ledger.js';
+import { isSheetsSyncConfigured, syncLedgerToGoogleSheet } from '../utils/sheetsSync.js';
 
 const router = Router();
 
@@ -54,6 +55,19 @@ router.patch('/account', (req, res) => {
   );
 
   return res.json({ account: { id: 'primary', name, openingBalance } });
+});
+
+router.get('/sync-sheet/status', (_req, res) => {
+  return res.json({ configured: isSheetsSyncConfigured() });
+});
+
+router.post('/sync-sheet', async (_req, res) => {
+  try {
+    const result = await syncLedgerToGoogleSheet({ event: 'MANUAL_SYNC', throwOnError: true });
+    return res.json({ ok: true, ...result });
+  } catch (err) {
+    return res.status(502).json({ error: err.message || 'Failed to sync with Google Sheets.' });
+  }
 });
 
 export default router;

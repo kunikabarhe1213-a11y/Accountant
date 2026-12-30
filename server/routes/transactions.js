@@ -6,6 +6,7 @@ import {
   getPrimaryAccount,
 } from '../db.js';
 import { computeLedgerBalances, isValidISODate, toPaise, fromPaise } from '../utils/ledger.js';
+import { triggerSheetsSync } from '../utils/sheetsSync.js';
 
 const router = Router();
 
@@ -118,6 +119,8 @@ router.post('/', (req, res) => {
   const ledger = computeLedgerBalances(account.opening_balance, getActiveTransactions());
   const created = ledger.rows.find((r) => r.id === id);
 
+  triggerSheetsSync('CREATE');
+
   return res.status(201).json({ transaction: created, closingBalance: ledger.closingBalance });
 });
 
@@ -183,6 +186,8 @@ router.put('/:id', (req, res) => {
   const ledger = computeLedgerBalances(account.opening_balance, getActiveTransactions());
   const updated = ledger.rows.find((r) => r.id === existing.id);
 
+  triggerSheetsSync('UPDATE');
+
   return res.json({ transaction: updated, closingBalance: ledger.closingBalance });
 });
 
@@ -227,6 +232,8 @@ router.delete('/:id', (req, res) => {
   const account = getPrimaryAccount();
   const ledger = computeLedgerBalances(account.opening_balance, getActiveTransactions());
 
+  triggerSheetsSync('DELETE');
+
   return res.json({
     ok: true,
     deletedId: existing.id,
@@ -269,6 +276,9 @@ router.post('/:id/restore', (req, res) => {
 
   const account = getPrimaryAccount();
   const ledger = computeLedgerBalances(account.opening_balance, getActiveTransactions());
+
+  triggerSheetsSync('RESTORE');
+
   return res.json({ ok: true, closingBalance: ledger.closingBalance });
 });
 
