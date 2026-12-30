@@ -41,14 +41,16 @@ app.use('/api/transactions', requireAuth, transactionsRoutes);
 app.use('/api/statement', requireAuth, statementRoutes);
 app.use('/api/audit', requireAuth, auditRoutes);
 
-// Serve built React frontend in production
-const clientDist = path.join(__dirname, '..', 'client', 'dist');
-if (fs.existsSync(clientDist)) {
-  app.use(express.static(clientDist));
-  app.get('{*splat}', (req, res, next) => {
-    if (req.path.startsWith('/api/')) return next();
-    res.sendFile(path.join(clientDist, 'index.html'));
-  });
+// Serve built React frontend in local production
+if (!process.env.VERCEL) {
+  const clientDist = path.join(__dirname, '..', 'client', 'dist');
+  if (fs.existsSync(clientDist)) {
+    app.use(express.static(clientDist));
+    app.get('{*splat}', (req, res, next) => {
+      if (req.path.startsWith('/api/')) return next();
+      res.sendFile(path.join(clientDist, 'index.html'));
+    });
+  }
 }
 
 // 404 handler for unknown API routes
@@ -62,6 +64,10 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: err.message || 'Internal server error.' });
 });
 
-app.listen(PORT, () => {
-  console.log(`ArthaLedger API running at http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`ArthaLedger API running at http://localhost:${PORT}`);
+  });
+}
+
+export default app;

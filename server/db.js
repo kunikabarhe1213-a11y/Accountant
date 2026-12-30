@@ -7,12 +7,12 @@ import { hashPassword } from './utils/crypto.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DATA_DIR = path.join(__dirname, 'data');
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+const DEFAULT_DATA_DIR = process.env.VERCEL ? '/tmp' : path.join(__dirname, 'data');
+if (!fs.existsSync(DEFAULT_DATA_DIR)) {
+  fs.mkdirSync(DEFAULT_DATA_DIR, { recursive: true });
 }
 
-const DB_PATH = process.env.DB_PATH || path.join(DATA_DIR, 'arthaledger.db');
+const DB_PATH = process.env.DB_PATH || path.join(DEFAULT_DATA_DIR, 'arthaledger.db');
 
 export const db = new DatabaseSync(DB_PATH);
 db.exec('PRAGMA journal_mode = WAL;');

@@ -4,6 +4,9 @@
   "private": true,
   "description": "ArthaLedger — Dynamic Accounting Management Web Application (Private Ledger)",
   "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev": "concurrently -k -n API,WEB -c yellow,cyan \"node --watch server/index.js\" \"vite\"",
     "dev:server": "node --watch server/index.js",
