@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { api } from '../api.js';
 import { formatDateDDMMYYYY, formatINR, formatRupee } from '../utils/format.js';
 
 const PRESETS = [
@@ -20,45 +18,7 @@ export default function BankStatementPage({
   onTypeChange,
   onPresetSelect,
 }) {
-  const [exportBanner, setExportBanner] = useState(null);
-  const [exporting, setExporting] = useState(null);
-
   const activePreset = PRESETS.find((p) => p.from === fromDate && p.to === toDate)?.id || null;
-
-  const handleExport = async (format) => {
-    setExporting(format);
-    try {
-      const url = api.getStatementExportUrl(format, { from: fromDate, to: toDate, type: typeFilter });
-      const res = await fetch(url, { credentials: 'include' });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || 'Failed to generate export.');
-      }
-      const blob = await res.blob();
-      const dlUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = dlUrl;
-      a.download = `ArthaLedger_Statement_${fromDate}_to_${toDate}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(dlUrl);
-
-      setExportBanner({
-        tone: 'success',
-        text: `${format === 'excel' ? 'Excel (.xlsx)' : 'PDF'} statement downloaded for ${formatDateDDMMYYYY(
-          fromDate
-        )} to ${formatDateDDMMYYYY(toDate)}.`,
-      });
-    } catch (err) {
-      setExportBanner({
-        tone: 'error',
-        text: err.message || 'Export failed.',
-      });
-    } finally {
-      setExporting(null);
-    }
-  };
 
   const openingBalance = data?.openingBalance ?? 0;
   const periodCredit = data?.periodCredit ?? 0;
@@ -137,37 +97,10 @@ export default function BankStatementPage({
             </div>
           )}
 
-          {/* Export Status Banner */}
-          {exportBanner && (
-            <div
-              role="status"
-              className={`flex items-center justify-between px-gutter-md py-gutter-sm rounded border ${
-                exportBanner.tone === 'error'
-                  ? 'bg-debit-container border-debit/30 text-on-debit-container'
-                  : 'bg-credit-container border-credit/30 text-on-credit-container'
-              }`}
-            >
-              <div className="flex items-center gap-gutter-sm">
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  {exportBanner.tone === 'error' ? 'error' : 'check_circle'}
-                </span>
-                <span className="font-body text-body-md">{exportBanner.text}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setExportBanner(null)}
-                aria-label="Dismiss message"
-                className="inline-flex items-center justify-center w-7 h-7 rounded hover:bg-black/5"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-          )}
-
           {/* Unified Statement Sheet */}
           <section aria-label="Statement Ledger" className="flex flex-col gap-gutter-sm">
             <div className="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
-              {/* Integrated Statement Controls & Export Bar */}
+              {/* Integrated Statement Controls */}
               <div className="px-gutter-md py-gutter-md border-b border-light-outline-variant bg-light-surface-container-lowest flex flex-col xl:flex-row xl:items-end xl:justify-between gap-gutter-md">
                 <div className="flex flex-wrap items-end gap-gutter-md">
                   <div className="flex flex-wrap items-end gap-gutter-sm">
@@ -263,32 +196,10 @@ export default function BankStatementPage({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between sm:justify-end gap-gutter-sm shrink-0">
+                <div className="flex items-center justify-between sm:justify-end gap-gutter-sm shrink-0">
                   <span className="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap">
                     {rows.length} {rows.length === 1 ? 'entry' : 'entries'} · Chronological order
                   </span>
-                  <button
-                    type="button"
-                    disabled={exporting !== null}
-                    onClick={() => handleExport('pdf')}
-                    className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change whitespace-nowrap disabled:opacity-60"
-                  >
-                    <span className="material-symbols-outlined text-[18px] text-debit" aria-hidden="true">
-                      picture_as_pdf
-                    </span>
-                    <span>{exporting === 'pdf' ? 'Exporting...' : 'Export PDF'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={exporting !== null}
-                    onClick={() => handleExport('excel')}
-                    className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change whitespace-nowrap disabled:opacity-60"
-                  >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      table_view
-                    </span>
-                    <span>{exporting === 'excel' ? 'Exporting...' : 'Export Excel'}</span>
-                  </button>
                 </div>
               </div>
 

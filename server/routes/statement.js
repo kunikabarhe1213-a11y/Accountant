@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { getActiveTransactions, getPrimaryAccount } from '../db.js';
 import { computeStatement, isValidISODate } from '../utils/ledger.js';
-import { generateExcelStatement, generatePdfStatement } from '../utils/export.js';
 
 const router = Router();
 
@@ -33,41 +32,6 @@ router.get('/', (req, res) => {
     },
     ...result.statement,
   });
-});
-
-router.get('/export/excel', async (req, res, next) => {
-  try {
-    const result = buildStatementFromQuery(req.query);
-    if (result.error) {
-      return res.status(400).json({ error: result.error });
-    }
-    const buffer = await generateExcelStatement(result.statement, result.account);
-    const filename = `ArthaLedger_Statement_${result.statement.fromDate}_to_${result.statement.toDate}.xlsx`;
-    res.setHeader(
-      'Content-Type',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    );
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    return res.send(buffer);
-  } catch (err) {
-    return next(err);
-  }
-});
-
-router.get('/export/pdf', async (req, res, next) => {
-  try {
-    const result = buildStatementFromQuery(req.query);
-    if (result.error) {
-      return res.status(400).json({ error: result.error });
-    }
-    const buffer = await generatePdfStatement(result.statement, result.account);
-    const filename = `ArthaLedger_Statement_${result.statement.fromDate}_to_${result.statement.toDate}.pdf`;
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    return res.send(buffer);
-  } catch (err) {
-    return next(err);
-  }
 });
 
 export default router;

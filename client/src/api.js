@@ -58,10 +58,6 @@ export const api = {
     const params = new URLSearchParams({ from, to, type });
     return request(`/api/statement?${params.toString()}`);
   },
-  getStatementExportUrl: (format, { from, to, type = 'ALL' }) => {
-    const params = new URLSearchParams({ from, to, type });
-    return `/api/statement/export/${format}?${params.toString()}`;
-  },
 
   // Audit Log
   getAuditLogs: (limit = 50) => request(`/api/audit?limit=${limit}`),

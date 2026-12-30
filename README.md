@@ -6,7 +6,7 @@ A full-stack dynamic accounting management web application built from the upload
 
 - **Dashboard (`Financial Overview`)**: Asymmetric Hero Balance Plaque (Available Balance, Opening, Credits count & total, Debits count & total), Credit vs Debit outflow comparison bars, dynamic 12-month bar chart with hover tooltips, and the latest 10 active transactions with true running balances.
 - **Transactions (`Ledger Register`)**: Live search by Transaction ID or description, type filter (`All` / `Credit` / `Debit`), Add Credit/Debit modal, Edit modal requiring an audit reason, Soft-Delete modal requiring a reason (retains record and recalculates all running balances automatically), and an **Audit Log & Recovery** drawer with one-click Restore.
-- **Bank Statement (`Official Statement`)**: Date range (`From` / `To`), quick period presets (`Dec 2026`, `7 Days`, `1–15 Dec`), entry type filter (`All` / `Credit` / `Debit`), chronological ledger starting with **Opening Balance Brought Forward**, Period Totals & Closing Balance footer, and real server-generated **Excel (`.xlsx`)** and **PDF (`.pdf`)** downloads.
+- **Bank Statement (`Official Statement`)**: Date range (`From` / `To`), quick period presets (`Dec 2026`, `7 Days`, `1–15 Dec`), entry type filter (`All` / `Credit` / `Debit`), chronological ledger starting with **Opening Balance Brought Forward**, and Period Totals & Closing Balance footer.
 - **Authentication**: Scrypt password hashing with HTTP-only session cookies (`POST /api/auth/login`, `/logout`, `/me`, `/demo`). Opens directly into the seeded Primary Operating Account (`Pavan Shimpi / Administrator`). Signing out transitions to the login screen (`pavan@arthaledger.in` / `admin123`).
 - **Database**: Built-in `node:sqlite` (`server/data/arthaledger.db`) with integer-paise arithmetic in the ledger engine so there is zero floating-point drift.
 
@@ -83,7 +83,5 @@ npm start
 | `DELETE` | `/api/transactions/:id` | Soft-delete transaction (requires `reason`) |
 | `POST` | `/api/transactions/:id/restore` | Restore soft-deleted entry |
 | `GET` | `/api/statement` | Official bank statement for `from`..`to` |
-| `GET` | `/api/statement/export/excel` | Download `.xlsx` statement |
-| `GET` | `/api/statement/export/pdf` | Download `.pdf` statement |
 | `GET` | `/api/audit` | Audit trail activity log |
 | `PATCH` | `/api/audit/account` | Update account name / opening balance |
