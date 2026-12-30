@@ -13,7 +13,10 @@ function formatBytes(bytes) {
 export default function TransactionModal({ open, initialType = 'CREDIT', editingTxn = null, onClose, onSave }) {
   const [type, setType] = useState('CREDIT');
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState('2026-12-26');
+  const [date, setDate] = useState('2026-01-27');
+  const [valueDate, setValueDate] = useState('2026-01-27');
+  const [refNo, setRefNo] = useState('');
+  const [branchCode, setBranchCode] = useState('20800');
   const [description, setDescription] = useState('');
   const [reason, setReason] = useState('');
   const [selectedBill, setSelectedBill] = useState(null); // { filename, mimeType, size, dataBase64 }
@@ -35,12 +38,18 @@ export default function TransactionModal({ open, initialType = 'CREDIT', editing
       setType(editingTxn.type);
       setAmount(String(editingTxn.amount));
       setDate(editingTxn.date);
+      setValueDate(editingTxn.value_date || editingTxn.date);
+      setRefNo(editingTxn.ref_no || '');
+      setBranchCode(editingTxn.branch_code || '');
       setDescription(editingTxn.description);
       setReason('');
     } else {
       setType(initialType);
       setAmount('');
-      setDate('2026-12-26');
+      setDate('2026-01-27');
+      setValueDate('2026-01-27');
+      setRefNo('');
+      setBranchCode('20800');
       setDescription('');
       setReason('');
     }
@@ -113,6 +122,9 @@ export default function TransactionModal({ open, initialType = 'CREDIT', editing
         type,
         amount: numericAmount,
         date,
+        valueDate: valueDate || date,
+        refNo: refNo.trim(),
+        branchCode: branchCode.trim(),
         description: description.trim(),
         reason: reason.trim(),
         bill: selectedBill || undefined,
@@ -210,14 +222,58 @@ export default function TransactionModal({ open, initialType = 'CREDIT', editing
             </div>
             <div className="flex flex-col gap-gutter-xs">
               <label htmlFor="txn-date" className="font-label text-label-md text-light-on-surface">
-                Transaction Date
+                Txn Date
               </label>
               <input
                 id="txn-date"
                 type="date"
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => {
+                  setDate(e.target.value);
+                  if (!isEdit) setValueDate(e.target.value);
+                }}
                 className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-gutter-sm font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+            <div className="flex flex-col gap-gutter-xs">
+              <label htmlFor="txn-value-date" className="font-label text-label-md text-light-on-surface">
+                Value Date
+              </label>
+              <input
+                id="txn-value-date"
+                type="date"
+                value={valueDate}
+                onChange={(e) => setValueDate(e.target.value)}
+                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-gutter-sm font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+              />
+            </div>
+            <div className="flex flex-col gap-gutter-xs">
+              <label htmlFor="txn-ref" className="font-label text-label-md text-light-on-surface">
+                Ref No. / Cheque No.
+              </label>
+              <input
+                id="txn-ref"
+                type="text"
+                placeholder="e.g., TRANSFER TO 489769..."
+                value={refNo}
+                onChange={(e) => setRefNo(e.target.value)}
+                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-gutter-sm font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+              />
+            </div>
+            <div className="flex flex-col gap-gutter-xs">
+              <label htmlFor="txn-branch" className="font-label text-label-md text-light-on-surface">
+                Branch Code
+              </label>
+              <input
+                id="txn-branch"
+                type="text"
+                placeholder="e.g., 20800"
+                value={branchCode}
+                onChange={(e) => setBranchCode(e.target.value)}
+                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-gutter-sm font-mono text-mono-md text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
               />
             </div>
           </div>

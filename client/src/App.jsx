@@ -38,8 +38,8 @@ export default function App() {
   const [stmtData, setStmtData] = useState(null);
   const [stmtLoading, setStmtLoading] = useState(false);
   const [stmtError, setStmtError] = useState('');
-  const [stmtFrom, setStmtFrom] = useState('2026-12-01');
-  const [stmtTo, setStmtTo] = useState('2026-12-26');
+  const [stmtFrom, setStmtFrom] = useState('2026-01-23');
+  const [stmtTo, setStmtTo] = useState('2026-01-27');
   const [stmtType, setStmtType] = useState('ALL');
 
   // Modals / Drawers / Toast

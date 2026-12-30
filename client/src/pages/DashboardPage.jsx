@@ -62,7 +62,7 @@ export default function DashboardPage({ data, loading, error, onViewStatement, o
               Financial Overview
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              December 2026 ledger position, cashflow velocity, and recent entries
+              January 2026 ledger position (23/01/2026 – 27/01/2026), cashflow velocity, and recent entries
             </p>
           </div>
 
@@ -122,7 +122,7 @@ export default function DashboardPage({ data, loading, error, onViewStatement, o
                     Credit vs Debit
                   </h2>
                   <p className="font-body text-body-md text-light-on-surface-variant">
-                    Cashflow comparison · December 2026
+                    Cashflow comparison · January 2026
                   </p>
                 </div>
                 <span className="font-label text-label-sm text-light-primary bg-light-surface-variant px-gutter-sm py-gutter-xs rounded-full tabular-nums whitespace-nowrap">
@@ -349,7 +349,7 @@ export default function DashboardPage({ data, loading, error, onViewStatement, o
                         <td className="px-gutter-md py-gutter-sm text-light-on-surface-variant font-mono text-mono-md whitespace-nowrap">
                           {r.id}
                         </td>
-                        <td className="px-gutter-md py-gutter-sm text-light-on-surface font-body text-body-md">
+                        <td className="px-gutter-md py-gutter-sm text-light-on-surface font-body text-body-md whitespace-pre-line max-w-[320px]">
                           {r.description}
                         </td>
                         <td className="px-gutter-md py-gutter-sm whitespace-nowrap">

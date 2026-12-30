@@ -244,7 +244,7 @@ export default function TransactionsPage({
                             <td className="px-gutter-md py-gutter-sm text-light-on-surface-variant font-mono text-mono-md whitespace-nowrap">
                               {r.id}
                             </td>
-                            <td className="px-gutter-md py-gutter-sm text-light-on-surface font-body text-body-md">
+                            <td className="px-gutter-md py-gutter-sm text-light-on-surface font-body text-body-md whitespace-pre-line max-w-[300px]">
                               {r.description}
                             </td>
                             <td className="px-gutter-md py-gutter-sm whitespace-nowrap">

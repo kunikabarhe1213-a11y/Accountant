@@ -35,7 +35,7 @@ router.get('/', (_req, res) => {
       label: b.label,
       credit: fromPaise(toPaise(b.credit) + live.creditPaise),
       debit: fromPaise(toPaise(b.debit) + live.debitPaise),
-      isCurrent: b.month_key === '2026-12',
+      isCurrent: b.month_key === '2026-01',
     };
   });
 

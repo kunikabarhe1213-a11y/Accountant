@@ -31,7 +31,9 @@ router.get('/', (req, res) => {
     const searchOk =
       !search ||
       row.id.toLowerCase().includes(search) ||
-      row.description.toLowerCase().includes(search);
+      row.description.toLowerCase().includes(search) ||
+      (row.ref_no || '').toLowerCase().includes(search) ||
+      (row.branch_code || '').toLowerCase().includes(search);
     return typeOk && searchOk;
   });
 
@@ -103,7 +105,10 @@ router.post('/', (req, res) => {
   const type = String(req.body?.type || '').toUpperCase();
   const amountRaw = Number(req.body?.amount);
   const date = String(req.body?.date || '').trim();
+  const valueDate = String(req.body?.value_date || req.body?.valueDate || date).trim();
   const description = String(req.body?.description || '').trim();
+  const refNo = String(req.body?.ref_no ?? req.body?.refNo ?? '').trim();
+  const branchCode = String(req.body?.branch_code ?? req.body?.branchCode ?? '').trim();
 
   if (!['CREDIT', 'DEBIT'].includes(type)) {
     return res.status(400).json({ error: 'Transaction type must be CREDIT or DEBIT.' });
@@ -114,8 +119,11 @@ router.post('/', (req, res) => {
   if (!isValidISODate(date)) {
     return res.status(400).json({ error: 'Select a valid transaction date (YYYY-MM-DD).' });
   }
-  if (description.length < 3 || description.length > 255) {
-    return res.status(400).json({ error: 'Enter a description between 3 and 255 characters.' });
+  if (!isValidISODate(valueDate)) {
+    return res.status(400).json({ error: 'Select a valid value date (YYYY-MM-DD).' });
+  }
+  if (description.length < 3 || description.length > 500) {
+    return res.status(400).json({ error: 'Enter a description between 3 and 500 characters.' });
   }
 
   const amount = fromPaise(toPaise(amountRaw));
@@ -133,14 +141,17 @@ router.post('/', (req, res) => {
 
   db.prepare(`
     INSERT INTO transactions (
-      id, seq_num, account_id, date, description, type, amount, created_by, created_at, updated_at,
+      id, seq_num, account_id, date, value_date, description, ref_no, branch_code, type, amount, created_by, created_at, updated_at,
       bill_filename, bill_mime, bill_size, bill_path
-    ) VALUES (?, ?, 'primary', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, 'primary', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id,
     seqNum,
     date,
+    valueDate,
     description,
+    refNo || null,
+    branchCode || null,
     type,
     amount,
     req.user.id,
@@ -184,7 +195,10 @@ router.put('/:id', (req, res) => {
   const type = String(req.body?.type || existing.type).toUpperCase();
   const amountRaw = Number(req.body?.amount ?? existing.amount);
   const date = String(req.body?.date || existing.date).trim();
+  const valueDate = String(req.body?.value_date ?? req.body?.valueDate ?? existing.value_date ?? date).trim();
   const description = String(req.body?.description ?? existing.description).trim();
+  const refNo = String(req.body?.ref_no ?? req.body?.refNo ?? existing.ref_no ?? '').trim();
+  const branchCode = String(req.body?.branch_code ?? req.body?.branchCode ?? existing.branch_code ?? '').trim();
   const reason = String(req.body?.reason || '').trim();
 
   if (!['CREDIT', 'DEBIT'].includes(type)) {
@@ -196,8 +210,11 @@ router.put('/:id', (req, res) => {
   if (!isValidISODate(date)) {
     return res.status(400).json({ error: 'Select a valid transaction date (YYYY-MM-DD).' });
   }
-  if (description.length < 3 || description.length > 255) {
-    return res.status(400).json({ error: 'Enter a description between 3 and 255 characters.' });
+  if (!isValidISODate(valueDate)) {
+    return res.status(400).json({ error: 'Select a valid value date (YYYY-MM-DD).' });
+  }
+  if (description.length < 3 || description.length > 500) {
+    return res.status(400).json({ error: 'Enter a description between 3 and 500 characters.' });
   }
   if (reason.length < 3) {
     return res.status(400).json({ error: 'Enter a reason for editing this transaction (at least 3 characters).' });
@@ -234,10 +251,10 @@ router.put('/:id', (req, res) => {
 
   db.prepare(`
     UPDATE transactions
-    SET type = ?, amount = ?, date = ?, description = ?, updated_at = ?,
+    SET type = ?, amount = ?, date = ?, value_date = ?, description = ?, ref_no = ?, branch_code = ?, updated_at = ?,
         bill_filename = ?, bill_mime = ?, bill_size = ?, bill_path = ?
     WHERE id = ?
-  `).run(type, amount, date, description, now, billFilename, billMime, billSize, billPath, existing.id);
+  `).run(type, amount, date, valueDate, description, refNo || null, branchCode || null, now, billFilename, billMime, billSize, billPath, existing.id);
 
   if (oldBillToDelete) {
     deleteBillFile(oldBillToDelete);

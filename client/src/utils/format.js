@@ -35,6 +35,20 @@ export function formatDateDDMMYYYY(iso) {
   return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : iso;
 }
 
+export function formatDateSlash(iso) {
+  if (!iso || typeof iso !== 'string') return '';
+  const parts = iso.split('-');
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+}
+
+export function formatPlainNumber(num) {
+  const val = Number(num) || 0;
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.abs(val));
+}
+
 export function formatDateTime(iso) {
   if (!iso) return '';
   const d = new Date(iso);

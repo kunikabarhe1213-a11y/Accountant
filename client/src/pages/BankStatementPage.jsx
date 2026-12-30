@@ -1,9 +1,9 @@
-import { formatDateDDMMYYYY, formatINR, formatRupee } from '../utils/format.js';
+import { formatDateSlash, formatPlainNumber } from '../utils/format.js';
 
 const PRESETS = [
-  { id: 'MONTH', label: 'Dec 2026', from: '2026-12-01', to: '2026-12-26' },
-  { id: 'LAST_7', label: '7 Days', from: '2026-12-20', to: '2026-12-26' },
-  { id: 'FIRST_HALF', label: '1–15 Dec', from: '2026-12-01', to: '2026-12-15' },
+  { id: 'FULL', label: '23–27 Jan 2026', from: '2026-01-23', to: '2026-01-27' },
+  { id: 'FIRST', label: '23–24 Jan', from: '2026-01-23', to: '2026-01-24' },
+  { id: 'SECOND', label: '25–27 Jan', from: '2026-01-25', to: '2026-01-27' },
 ];
 
 export default function BankStatementPage({
@@ -40,14 +40,14 @@ export default function BankStatementPage({
                 Official Statement
               </span>
               <span className="font-label text-label-sm text-light-on-surface-variant px-gutter-sm py-0.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant whitespace-nowrap tabular-nums">
-                {formatDateDDMMYYYY(fromDate)} to {formatDateDDMMYYYY(toDate)}
+                {formatDateSlash(fromDate)} to {formatDateSlash(toDate)}
               </span>
             </div>
             <h1 className="font-headline text-headline-lg text-light-on-surface">
               Bank Statement
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Primary Operating Account · Chronological ledger and running balance
+              Primary Operating Account · Chronological statement ledger
             </p>
           </div>
 
@@ -57,23 +57,23 @@ export default function BankStatementPage({
                 Opening Balance
               </span>
               <p className="font-headline text-headline-md text-light-on-surface tabular-nums whitespace-nowrap">
-                {formatRupee(openingBalance)}
+                {formatPlainNumber(openingBalance)}
               </p>
             </article>
             <article className="px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
               <span className="font-label text-label-sm text-light-on-surface-variant">
-                Period Credits
-              </span>
-              <p className="font-headline text-headline-md text-credit tabular-nums whitespace-nowrap">
-                +₹{formatINR(periodCredit)}
-              </p>
-            </article>
-            <article className="px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-light-on-surface-variant">
-                Period Debits
+                Total Debit
               </span>
               <p className="font-headline text-headline-md text-debit tabular-nums whitespace-nowrap">
-                −₹{formatINR(periodDebit)}
+                {formatPlainNumber(periodDebit)}
+              </p>
+            </article>
+            <article className="px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
+              <span className="font-label text-label-sm text-light-on-surface-variant">
+                Total Credit
+              </span>
+              <p className="font-headline text-headline-md text-credit tabular-nums whitespace-nowrap">
+                {formatPlainNumber(periodCredit)}
               </p>
             </article>
             <article className="px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
@@ -81,7 +81,7 @@ export default function BankStatementPage({
                 Closing Balance
               </span>
               <p className="font-headline text-headline-md text-light-on-surface tabular-nums whitespace-nowrap">
-                {formatRupee(closingBalance)}
+                {formatPlainNumber(closingBalance)}
               </p>
             </article>
           </div>
@@ -97,233 +97,211 @@ export default function BankStatementPage({
             </div>
           )}
 
-          {/* Unified Statement Sheet */}
-          <section aria-label="Statement Ledger" className="flex flex-col gap-gutter-sm">
-            <div className="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
-              {/* Integrated Statement Controls */}
-              <div className="px-gutter-md py-gutter-md border-b border-light-outline-variant bg-light-surface-container-lowest flex flex-col xl:flex-row xl:items-end xl:justify-between gap-gutter-md">
-                <div className="flex flex-wrap items-end gap-gutter-md">
-                  <div className="flex flex-wrap items-end gap-gutter-sm">
-                    <div className="flex flex-col gap-gutter-xs">
-                      <label
-                        htmlFor="date-from"
-                        className="font-label text-label-sm text-light-on-surface-variant"
-                      >
-                        From
-                      </label>
-                      <input
-                        id="date-from"
-                        type="date"
-                        value={fromDate}
-                        onChange={(e) => onFromChange(e.target.value)}
-                        className="rounded border border-light-outline-variant bg-surface-warm px-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-gutter-xs">
-                      <label
-                        htmlFor="date-to"
-                        className="font-label text-label-sm text-light-on-surface-variant"
-                      >
-                        To
-                      </label>
-                      <input
-                        id="date-to"
-                        type="date"
-                        value={toDate}
-                        onChange={(e) => onToChange(e.target.value)}
-                        className="rounded border border-light-outline-variant bg-surface-warm px-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-sm text-light-on-surface-variant">
-                      Period
-                    </span>
-                    <div
-                      className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low p-0.5 self-start"
-                      role="group"
-                      aria-label="Quick period presets"
-                    >
-                      {PRESETS.map((p) => {
-                        const active = activePreset === p.id;
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => onPresetSelect(p.from, p.to)}
-                            className={`px-gutter-sm py-gutter-xs rounded-sm font-label text-label-md whitespace-nowrap transition-colors ${
-                              active
-                                ? 'bg-light-surface-container-lowest text-light-on-surface shadow-sm'
-                                : 'text-light-on-surface-variant hover:text-light-on-surface'
-                            }`}
-                          >
-                            {p.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-gutter-xs">
-                    <span className="font-label text-label-sm text-light-on-surface-variant">
-                      Type
-                    </span>
-                    <div
-                      className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low p-0.5 self-start"
-                      role="group"
-                      aria-label="Filter by entry type"
-                    >
-                      {['ALL', 'CREDIT', 'DEBIT'].map((t) => {
-                        const active = typeFilter === t;
-                        const label = t === 'ALL' ? 'All' : t === 'CREDIT' ? 'Credit' : 'Debit';
-                        return (
-                          <button
-                            key={t}
-                            type="button"
-                            onClick={() => onTypeChange(t)}
-                            className={`px-gutter-sm py-gutter-xs rounded-sm font-label text-label-md transition-colors ${
-                              active
-                                ? 'bg-light-surface-container-lowest text-light-on-surface shadow-sm'
-                                : 'text-light-on-surface-variant hover:text-light-on-surface'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+          {/* Statement Controls */}
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-gutter-md py-gutter-md flex flex-col xl:flex-row xl:items-end xl:justify-between gap-gutter-md">
+            <div className="flex flex-wrap items-end gap-gutter-md">
+              <div className="flex flex-wrap items-end gap-gutter-sm">
+                <div className="flex flex-col gap-gutter-xs">
+                  <label
+                    htmlFor="date-from"
+                    className="font-label text-label-sm text-light-on-surface-variant"
+                  >
+                    From
+                  </label>
+                  <input
+                    id="date-from"
+                    type="date"
+                    value={fromDate}
+                    onChange={(e) => onFromChange(e.target.value)}
+                    className="rounded border border-light-outline-variant bg-surface-warm px-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+                  />
                 </div>
-
-                <div className="flex items-center justify-between sm:justify-end gap-gutter-sm shrink-0">
-                  <span className="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap">
-                    {rows.length} {rows.length === 1 ? 'entry' : 'entries'} · Chronological order
-                  </span>
+                <div className="flex flex-col gap-gutter-xs">
+                  <label
+                    htmlFor="date-to"
+                    className="font-label text-label-sm text-light-on-surface-variant"
+                  >
+                    To
+                  </label>
+                  <input
+                    id="date-to"
+                    type="date"
+                    value={toDate}
+                    onChange={(e) => onToChange(e.target.value)}
+                    className="rounded border border-light-outline-variant bg-surface-warm px-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface focus:outline-none focus:border-light-primary focus:ring-1 focus:ring-light-primary"
+                  />
                 </div>
               </div>
 
-              <div className="w-full overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead className="bg-light-surface-container-low border-b border-light-outline-variant">
-                    <tr>
-                      <th className="px-gutter-md py-gutter-sm text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
-                        Date
-                      </th>
-                      <th className="px-gutter-md py-gutter-sm text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
-                        Transaction ID
-                      </th>
-                      <th className="px-gutter-md py-gutter-sm text-light-on-surface-variant font-label text-label-md">
-                        Description
-                      </th>
-                      <th className="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
-                        Credit (+)
-                      </th>
-                      <th className="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
-                        Debit (−)
-                      </th>
-                      <th className="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
-                        Running Balance
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-light-outline-variant">
-                    {/* Opening Balance Row */}
-                    <tr className="bg-light-surface-container-low/60">
-                      <td className="px-gutter-md py-gutter-sm text-light-on-surface font-body text-body-md tabular-nums whitespace-nowrap">
-                        {formatDateDDMMYYYY(fromDate)}
-                      </td>
-                      <td className="px-gutter-md py-gutter-sm text-light-on-surface-variant font-mono text-mono-md whitespace-nowrap">
-                        OPENING
-                      </td>
-                      <td className="px-gutter-md py-gutter-sm text-light-on-surface font-label text-label-md">
-                        Opening Balance Brought Forward
-                      </td>
-                      <td className="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant font-body text-body-md">
-                        —
-                      </td>
-                      <td className="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant font-body text-body-md">
-                        —
-                      </td>
-                      <td className="px-gutter-md py-gutter-sm text-right text-light-on-surface font-label text-label-lg tabular-nums whitespace-nowrap">
-                        {formatRupee(openingBalance)}
-                      </td>
-                    </tr>
-
-                    {loading && rows.length === 0 ? (
-                      <tr>
-                        <td
-                          colSpan={6}
-                          className="px-gutter-md py-gutter-lg text-center font-body text-body-md text-light-on-surface-variant"
-                        >
-                          Loading statement...
-                        </td>
-                      </tr>
-                    ) : (
-                      rows.map((r) => {
-                        const isCredit = r.type === 'CREDIT';
-                        return (
-                          <tr
-                            key={r.id}
-                            className="hover:bg-light-surface-container-low transition-colors duration-state-change"
-                          >
-                            <td className="px-gutter-md py-gutter-sm text-light-on-surface font-body text-body-md tabular-nums whitespace-nowrap">
-                              {formatDateDDMMYYYY(r.date)}
-                            </td>
-                            <td className="px-gutter-md py-gutter-sm text-light-on-surface-variant font-mono text-mono-md whitespace-nowrap">
-                              {r.id}
-                            </td>
-                            <td className="px-gutter-md py-gutter-sm text-light-on-surface font-body text-body-md">
-                              {r.description}
-                            </td>
-                            <td className="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
-                              {isCredit ? (
-                                <span className="text-credit font-label text-label-lg tabular-nums">
-                                  +₹{formatINR(r.amount)}
-                                </span>
-                              ) : (
-                                <span className="text-light-on-surface-variant">—</span>
-                              )}
-                            </td>
-                            <td className="px-gutter-md py-gutter-sm text-right whitespace-nowrap">
-                              {!isCredit ? (
-                                <span className="text-debit font-label text-label-lg tabular-nums">
-                                  −₹{formatINR(r.amount)}
-                                </span>
-                              ) : (
-                                <span className="text-light-on-surface-variant">—</span>
-                              )}
-                            </td>
-                            <td className="px-gutter-md py-gutter-sm text-right text-light-on-surface font-label text-label-lg tabular-nums whitespace-nowrap">
-                              {formatRupee(r.balance)}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                  <tfoot className="bg-light-surface-container-low border-t border-light-outline-variant">
-                    <tr>
-                      <td
-                        colSpan={3}
-                        className="px-gutter-md py-gutter-sm text-light-on-surface font-label text-label-lg"
+              <div className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
+                  Period
+                </span>
+                <div
+                  className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low p-0.5 self-start"
+                  role="group"
+                  aria-label="Quick period presets"
+                >
+                  {PRESETS.map((p) => {
+                    const active = activePreset === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => onPresetSelect(p.from, p.to)}
+                        className={`px-gutter-sm py-gutter-xs rounded-sm font-label text-label-md whitespace-nowrap transition-colors ${
+                          active
+                            ? 'bg-light-surface-container-lowest text-light-on-surface shadow-sm'
+                            : 'text-light-on-surface-variant hover:text-light-on-surface'
+                        }`}
                       >
-                        Period Totals &amp; Closing Balance ({formatDateDDMMYYYY(toDate)})
-                      </td>
-                      <td className="px-gutter-md py-gutter-sm text-right text-credit font-label text-label-lg tabular-nums whitespace-nowrap">
-                        +₹{formatINR(periodCredit)}
-                      </td>
-                      <td className="px-gutter-md py-gutter-sm text-right text-debit font-label text-label-lg tabular-nums whitespace-nowrap">
-                        −₹{formatINR(periodDebit)}
-                      </td>
-                      <td className="px-gutter-md py-gutter-sm text-right text-light-on-surface font-headline text-title-md tabular-nums whitespace-nowrap">
-                        {formatRupee(closingBalance)}
-                      </td>
-                    </tr>
-                  </tfoot>
-                </table>
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-gutter-xs">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
+                  Type
+                </span>
+                <div
+                  className="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low p-0.5 self-start"
+                  role="group"
+                  aria-label="Filter by entry type"
+                >
+                  {['ALL', 'CREDIT', 'DEBIT'].map((t) => {
+                    const active = typeFilter === t;
+                    const label = t === 'ALL' ? 'All' : t === 'CREDIT' ? 'Credit' : 'Debit';
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => onTypeChange(t)}
+                        className={`px-gutter-sm py-gutter-xs rounded-sm font-label text-label-md transition-colors ${
+                          active
+                            ? 'bg-light-surface-container-lowest text-light-on-surface shadow-sm'
+                            : 'text-light-on-surface-variant hover:text-light-on-surface'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
+
+            <span className="font-label text-label-sm text-light-on-surface-variant whitespace-nowrap">
+              {rows.length} {rows.length === 1 ? 'entry' : 'entries'} · Chronological order
+            </span>
+          </div>
+
+          {/* Exact Bank Statement Grid Format */}
+          <section aria-label="Statement Ledger" className="bg-white p-gutter-md lg:p-gutter-lg border border-light-outline-variant shadow-sm overflow-x-auto">
+            <table className="w-full min-w-[920px] border-collapse border border-[#222222] text-[13px] leading-[1.35] text-[#111111] font-sans">
+              <thead>
+                <tr className="bg-white">
+                  <th className="border border-[#222222] px-2.5 py-2 text-left font-bold align-top w-[96px]">
+                    Txn Date
+                  </th>
+                  <th className="border border-[#222222] px-2.5 py-2 text-left font-bold align-top w-[96px]">
+                    Value Date
+                  </th>
+                  <th className="border border-[#222222] px-2.5 py-2 text-left font-bold align-top w-[230px]">
+                    Description
+                  </th>
+                  <th className="border border-[#222222] px-2.5 py-2 text-left font-bold align-top w-[195px]">
+                    Ref No./Cheque No.
+                  </th>
+                  <th className="border border-[#222222] px-2.5 py-2 text-left font-bold align-top w-[82px]">
+                    Branch Code
+                  </th>
+                  <th className="border border-[#222222] px-2.5 py-2 text-right font-bold align-top w-[110px]">
+                    Debit
+                  </th>
+                  <th className="border border-[#222222] px-2.5 py-2 text-right font-bold align-top w-[110px]">
+                    Credit
+                  </th>
+                  <th className="border border-[#222222] px-2.5 py-2 text-right font-bold align-top w-[115px]">
+                    Balance
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading && rows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={8}
+                      className="border border-[#222222] px-4 py-8 text-center text-[#555555]"
+                    >
+                      Loading statement...
+                    </td>
+                  </tr>
+                ) : rows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={8}
+                      className="border border-[#222222] px-4 py-8 text-center text-[#555555]"
+                    >
+                      No transactions found in the selected period.
+                    </td>
+                  </tr>
+                ) : (
+                  rows.map((r) => {
+                    const isCredit = r.type === 'CREDIT';
+                    return (
+                      <tr key={r.id} className="align-top hover:bg-[#faf8f5] transition-colors">
+                        <td className="border border-[#222222] px-2.5 py-2 font-bold tabular-nums whitespace-nowrap">
+                          {formatDateSlash(r.date)}
+                        </td>
+                        <td className="border border-[#222222] px-2.5 py-2 font-bold tabular-nums whitespace-nowrap">
+                          {formatDateSlash(r.value_date || r.date)}
+                        </td>
+                        <td className="border border-[#222222] px-2.5 py-2 font-bold whitespace-pre-line break-all">
+                          {r.description}
+                        </td>
+                        <td className="border border-[#222222] px-2.5 py-2 font-bold whitespace-pre-line break-all">
+                          {r.ref_no || r.id}
+                        </td>
+                        <td className="border border-[#222222] px-2.5 py-2 font-bold text-right tabular-nums whitespace-nowrap">
+                          {r.branch_code || '—'}
+                        </td>
+                        <td className="border border-[#222222] px-2.5 py-2 font-bold text-right tabular-nums whitespace-nowrap">
+                          {!isCredit ? formatPlainNumber(r.amount) : ''}
+                        </td>
+                        <td className="border border-[#222222] px-2.5 py-2 font-bold text-right tabular-nums whitespace-nowrap">
+                          {isCredit ? formatPlainNumber(r.amount) : ''}
+                        </td>
+                        <td className="border border-[#222222] px-2.5 py-2 font-bold text-right tabular-nums whitespace-nowrap">
+                          {formatPlainNumber(r.balance)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+              <tfoot>
+                <tr className="bg-[#f5f3ef]">
+                  <td
+                    colSpan={5}
+                    className="border border-[#222222] px-2.5 py-2 font-bold text-left"
+                  >
+                    Opening Balance: {formatPlainNumber(openingBalance)} &nbsp;|&nbsp; Period Totals ({formatDateSlash(fromDate)} – {formatDateSlash(toDate)})
+                  </td>
+                  <td className="border border-[#222222] px-2.5 py-2 font-bold text-right tabular-nums whitespace-nowrap">
+                    {formatPlainNumber(periodDebit)}
+                  </td>
+                  <td className="border border-[#222222] px-2.5 py-2 font-bold text-right tabular-nums whitespace-nowrap">
+                    {formatPlainNumber(periodCredit)}
+                  </td>
+                  <td className="border border-[#222222] px-2.5 py-2 font-bold text-right tabular-nums whitespace-nowrap">
+                    {formatPlainNumber(closingBalance)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
           </section>
         </div>
       </main>

@@ -5,8 +5,8 @@ import { computeStatement, isValidISODate } from '../utils/ledger.js';
 const router = Router();
 
 function buildStatementFromQuery(query) {
-  const fromDate = isValidISODate(query.from) ? query.from : '2026-12-01';
-  const toDate = isValidISODate(query.to) ? query.to : '2026-12-26';
+  const fromDate = isValidISODate(query.from) ? query.from : '2026-01-23';
+  const toDate = isValidISODate(query.to) ? query.to : '2026-01-27';
   const filterType = String(query.type || 'ALL').toUpperCase();
 
   if (fromDate > toDate) {
