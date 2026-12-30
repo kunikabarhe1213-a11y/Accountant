@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { api } from '../api.js';
+import ImportStatementModal from '../components/ImportStatementModal.jsx';
 import { formatDateSlash, formatPlainNumber } from '../utils/format.js';
 
 const PRESETS = [
@@ -24,6 +25,7 @@ export default function BankStatementPage({
   const [importing, setImporting] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [importNotice, setImportNotice] = useState(null);
+  const [importOpen, setImportOpen] = useState(false);
   const fileRef = useRef(null);
 
   const activePreset = PRESETS.find((p) => p.from === fromDate && p.to === toDate)?.id || null;
@@ -282,19 +284,19 @@ export default function BankStatementPage({
               <button
                 type="button"
                 disabled={importing}
-                onClick={() => fileRef.current?.click()}
+                onClick={() => setImportOpen(true)}
                 className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors whitespace-nowrap disabled:opacity-60"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  upload_file
+                  upload
                 </span>
-                <span>{importing ? 'Uploading...' : 'Upload Statement'}</span>
+                <span>{importing ? 'Importing...' : 'Import Statement'}</span>
               </button>
             </div>
           </div>
 
           <p className="font-label text-label-sm text-light-on-surface-variant">
-            Drop a <span className="font-mono">.csv</span> / <span className="font-mono">.xlsx</span> statement onto the table below, click <strong>Upload Statement</strong>, or place files in <span className="font-mono">server/data/statement-inbox/</span> for automatic import.
+            Click <strong>Import Statement</strong>, drag &amp; drop a <span className="font-mono">.csv</span> / <span className="font-mono">.xlsx</span> file onto the table, or place files in <span className="font-mono">server/data/statement-inbox/</span> for automatic import.
           </p>
 
           {/* Exact Bank Statement Grid Format */}
@@ -419,6 +421,12 @@ export default function BankStatementPage({
           </section>
         </div>
       </main>
+
+      <ImportStatementModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={onImported}
+      />
     </>
   );
 }
