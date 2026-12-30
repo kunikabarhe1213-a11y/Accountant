@@ -13,6 +13,7 @@ export default function TransactionsPage({
   onAddDebit,
   onEdit,
   onDelete,
+  onViewBill,
   onOpenAudit,
 }) {
   const summary = data?.summary || {
@@ -205,6 +206,9 @@ export default function TransactionsPage({
                       <th className="px-gutter-md py-gutter-sm text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
                         Type
                       </th>
+                      <th className="px-gutter-md py-gutter-sm text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
+                        Bill
+                      </th>
                       <th className="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
                         Amount
                       </th>
@@ -220,7 +224,7 @@ export default function TransactionsPage({
                     {loading && rows.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={7}
+                          colSpan={8}
                           className="px-gutter-md py-gutter-xl text-center font-body text-body-md text-light-on-surface-variant"
                         >
                           Loading transactions...
@@ -258,6 +262,37 @@ export default function TransactionsPage({
                                   </span>
                                   <span>Debit</span>
                                 </span>
+                              )}
+                            </td>
+                            <td className="px-gutter-md py-gutter-sm whitespace-nowrap">
+                              {r.bill ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onViewBill(r)}
+                                  title={`View ${r.bill.filename}`}
+                                  className={`inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full border font-label text-label-sm transition-opacity hover:opacity-85 ${
+                                    isCredit
+                                      ? 'border-credit/30 bg-credit-container/70 text-on-credit-container'
+                                      : 'border-debit/30 bg-debit-container/70 text-on-debit-container'
+                                  }`}
+                                >
+                                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                                    {r.bill.mimeType === 'application/pdf' ? 'picture_as_pdf' : 'receipt_long'}
+                                  </span>
+                                  <span>{isCredit ? 'Credit Bill' : 'Debit Bill'}</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => onEdit(r)}
+                                  title={`Attach ${isCredit ? 'credit' : 'debit'} bill`}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-light-on-surface-variant/70 hover:text-light-primary hover:bg-light-surface-container font-label text-label-sm transition-colors"
+                                >
+                                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                                    upload_file
+                                  </span>
+                                  <span>Add</span>
+                                </button>
                               )}
                             </td>
                             <td

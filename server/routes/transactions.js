@@ -1,12 +1,15 @@
+import fs from 'node:fs';
 import { Router } from 'express';
 import {
   db,
+  formatTransactionBill,
   getActiveTransactions,
   getNextTransactionIdentity,
   getPrimaryAccount,
 } from '../db.js';
 import { computeLedgerBalances, isValidISODate, toPaise, fromPaise } from '../utils/ledger.js';
 import { triggerSheetsSync } from '../utils/sheetsSync.js';
+import { deleteBillFile, resolveBillPath, saveBillFile } from '../utils/bills.js';
 
 const router = Router();
 
@@ -36,12 +39,13 @@ router.get('/', (req, res) => {
   if (includeDeleted) {
     deletedRows = db
       .prepare(
-        `SELECT id, seq_num, account_id, date, description, type, amount, created_by, created_at, updated_at, deleted_at, delete_reason
+        `SELECT id, seq_num, account_id, date, description, type, amount, created_by, created_at, updated_at, deleted_at, delete_reason, bill_filename, bill_mime, bill_size, bill_path
          FROM transactions
          WHERE account_id = 'primary' AND deleted_at IS NOT NULL
          ORDER BY deleted_at DESC`
       )
-      .all();
+      .all()
+      .map((row) => ({ ...row, bill: formatTransactionBill(row) }));
   }
 
   return res.json({
@@ -69,7 +73,29 @@ router.get('/:id', (req, res) => {
   const history = db
     .prepare('SELECT * FROM audit_logs WHERE transaction_id = ? ORDER BY created_at DESC, id DESC')
     .all(req.params.id);
-  return res.json({ transaction: txn, history });
+  return res.json({ transaction: { ...txn, bill: formatTransactionBill(txn) }, history });
+});
+
+// GET /api/transactions/:id/bill
+router.get('/:id/bill', (req, res) => {
+  const txn = db
+    .prepare('SELECT id, bill_filename, bill_mime, bill_path FROM transactions WHERE id = ?')
+    .get(req.params.id);
+  if (!txn || !txn.bill_path) {
+    return res.status(404).json({ error: 'No bill attached to this transaction.' });
+  }
+  const fullPath = resolveBillPath(txn.bill_path);
+  if (!fullPath || !fs.existsSync(fullPath)) {
+    return res.status(404).json({ error: 'Bill file not found on disk.' });
+  }
+  const safeName = String(txn.bill_filename || 'bill').replace(/"/g, '');
+  const isDownload = req.query.download === '1';
+  res.setHeader('Content-Type', txn.bill_mime || 'application/octet-stream');
+  res.setHeader(
+    'Content-Disposition',
+    `${isDownload ? 'attachment' : 'inline'}; filename="${safeName}"`
+  );
+  return res.sendFile(fullPath);
 });
 
 // POST /api/transactions
@@ -96,11 +122,35 @@ router.post('/', (req, res) => {
   const { seqNum, id } = getNextTransactionIdentity();
   const now = new Date().toISOString();
 
+  let savedBill = null;
+  if (req.body?.bill) {
+    try {
+      savedBill = saveBillFile(id, req.body.bill);
+    } catch (err) {
+      return res.status(400).json({ error: err.message });
+    }
+  }
+
   db.prepare(`
     INSERT INTO transactions (
-      id, seq_num, account_id, date, description, type, amount, created_by, created_at, updated_at
-    ) VALUES (?, ?, 'primary', ?, ?, ?, ?, ?, ?, ?)
-  `).run(id, seqNum, date, description, type, amount, req.user.id, now, now);
+      id, seq_num, account_id, date, description, type, amount, created_by, created_at, updated_at,
+      bill_filename, bill_mime, bill_size, bill_path
+    ) VALUES (?, ?, 'primary', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    id,
+    seqNum,
+    date,
+    description,
+    type,
+    amount,
+    req.user.id,
+    now,
+    now,
+    savedBill ? savedBill.filename : null,
+    savedBill ? savedBill.mimeType : null,
+    savedBill ? savedBill.size : null,
+    savedBill ? savedBill.storedName : null
+  );
 
   db.prepare(`
     INSERT INTO audit_logs (
@@ -110,8 +160,8 @@ router.post('/', (req, res) => {
     id,
     req.user.id,
     req.user.name,
-    'New ledger entry added',
-    JSON.stringify({ id, date, description, type, amount }),
+    savedBill ? `New ${type.toLowerCase()} entry with bill (${savedBill.filename})` : 'New ledger entry added',
+    JSON.stringify({ id, date, description, type, amount, billFilename: savedBill?.filename || null }),
     now
   );
 
@@ -156,11 +206,42 @@ router.put('/:id', (req, res) => {
   const amount = fromPaise(toPaise(amountRaw));
   const now = new Date().toISOString();
 
+  let billFilename = existing.bill_filename;
+  let billMime = existing.bill_mime;
+  let billSize = existing.bill_size;
+  let billPath = existing.bill_path;
+  let oldBillToDelete = null;
+
+  if (req.body?.bill) {
+    let savedBill;
+    try {
+      savedBill = saveBillFile(existing.id, req.body.bill);
+    } catch (err) {
+      return res.status(400).json({ error: err.message });
+    }
+    if (existing.bill_path) oldBillToDelete = existing.bill_path;
+    billFilename = savedBill.filename;
+    billMime = savedBill.mimeType;
+    billSize = savedBill.size;
+    billPath = savedBill.storedName;
+  } else if (req.body?.removeBill && existing.bill_path) {
+    oldBillToDelete = existing.bill_path;
+    billFilename = null;
+    billMime = null;
+    billSize = null;
+    billPath = null;
+  }
+
   db.prepare(`
     UPDATE transactions
-    SET type = ?, amount = ?, date = ?, description = ?, updated_at = ?
+    SET type = ?, amount = ?, date = ?, description = ?, updated_at = ?,
+        bill_filename = ?, bill_mime = ?, bill_size = ?, bill_path = ?
     WHERE id = ?
-  `).run(type, amount, date, description, now, existing.id);
+  `).run(type, amount, date, description, now, billFilename, billMime, billSize, billPath, existing.id);
+
+  if (oldBillToDelete) {
+    deleteBillFile(oldBillToDelete);
+  }
 
   db.prepare(`
     INSERT INTO audit_logs (
@@ -177,8 +258,9 @@ router.put('/:id', (req, res) => {
       description: existing.description,
       type: existing.type,
       amount: existing.amount,
+      billFilename: existing.bill_filename || null,
     }),
-    JSON.stringify({ id: existing.id, date, description, type, amount }),
+    JSON.stringify({ id: existing.id, date, description, type, amount, billFilename: billFilename || null }),
     now
   );
 

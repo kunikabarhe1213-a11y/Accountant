@@ -32,7 +32,7 @@ initDatabase();
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
 
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '10mb' }));
 
 // Lightweight security headers
 app.use((_req, res, next) => {

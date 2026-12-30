@@ -3,6 +3,7 @@ import { api } from './api.js';
 import Navbar from './components/Navbar.jsx';
 import TransactionModal from './components/TransactionModal.jsx';
 import DeleteModal from './components/DeleteModal.jsx';
+import BillPreviewModal from './components/BillPreviewModal.jsx';
 import AuditDrawer from './components/AuditDrawer.jsx';
 import DashboardPage from './pages/DashboardPage.jsx';
 import TransactionsPage from './pages/TransactionsPage.jsx';
@@ -44,6 +45,7 @@ export default function App() {
   // Modals / Drawers / Toast
   const [txnModal, setTxnModal] = useState({ open: false, type: 'CREDIT', editing: null });
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [billPreviewTxn, setBillPreviewTxn] = useState(null);
   const [auditOpen, setAuditOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -232,6 +234,7 @@ export default function App() {
           onAddDebit={() => setTxnModal({ open: true, type: 'DEBIT', editing: null })}
           onEdit={(txn) => setTxnModal({ open: true, type: txn.type, editing: txn })}
           onDelete={(txn) => setDeleteTarget(txn)}
+          onViewBill={(txn) => setBillPreviewTxn(txn)}
           onOpenAudit={() => setAuditOpen(true)}
         />
       )}
@@ -267,6 +270,11 @@ export default function App() {
         txn={deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDeleteTransaction}
+      />
+
+      <BillPreviewModal
+        txn={billPreviewTxn}
+        onClose={() => setBillPreviewTxn(null)}
       />
 
       <AuditDrawer

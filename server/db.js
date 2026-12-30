@@ -12,6 +12,11 @@ if (!fs.existsSync(DEFAULT_DATA_DIR)) {
   fs.mkdirSync(DEFAULT_DATA_DIR, { recursive: true });
 }
 
+export const UPLOADS_DIR = path.join(DEFAULT_DATA_DIR, 'uploads');
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+
 const DB_PATH = process.env.DB_PATH || path.join(DEFAULT_DATA_DIR, 'arthaledger.db');
 
 export const db = new DatabaseSync(DB_PATH);
@@ -61,6 +66,10 @@ export function initDatabase() {
       updated_at TEXT NOT NULL,
       deleted_at TEXT,
       delete_reason TEXT,
+      bill_filename TEXT,
+      bill_mime TEXT,
+      bill_size INTEGER,
+      bill_path TEXT,
       FOREIGN KEY (account_id) REFERENCES accounts(id)
     );
 
@@ -86,6 +95,13 @@ export function initDatabase() {
       debit REAL NOT NULL DEFAULT 0
     );
   `);
+
+  // Idempotent migration for existing databases missing bill columns
+  const cols = new Set(db.prepare('PRAGMA table_info(transactions)').all().map((c) => c.name));
+  if (!cols.has('bill_filename')) db.exec('ALTER TABLE transactions ADD COLUMN bill_filename TEXT;');
+  if (!cols.has('bill_mime')) db.exec('ALTER TABLE transactions ADD COLUMN bill_mime TEXT;');
+  if (!cols.has('bill_size')) db.exec('ALTER TABLE transactions ADD COLUMN bill_size INTEGER;');
+  if (!cols.has('bill_path')) db.exec('ALTER TABLE transactions ADD COLUMN bill_path TEXT;');
 
   seedInitialData();
 }
@@ -206,13 +222,38 @@ export function getPrimaryAccount() {
   return db.prepare('SELECT * FROM accounts WHERE id = ?').get('primary');
 }
 
+export function formatTransactionBill(row) {
+  if (!row || !row.bill_path) return null;
+  return {
+    filename: row.bill_filename || 'bill',
+    mimeType: row.bill_mime || 'application/octet-stream',
+    size: Number(row.bill_size) || 0,
+    url: `/api/transactions/${encodeURIComponent(row.id)}/bill`,
+  };
+}
+
 export function getActiveTransactions() {
   return db
     .prepare(
-      `SELECT id, seq_num, account_id, date, description, type, amount, created_by, created_at, updated_at, deleted_at, delete_reason
+      `SELECT id, seq_num, account_id, date, description, type, amount, created_by, created_at, updated_at, deleted_at, delete_reason, bill_filename, bill_mime, bill_size, bill_path
        FROM transactions
        WHERE account_id = 'primary' AND deleted_at IS NULL
        ORDER BY date ASC, seq_num ASC, id ASC`
     )
-    .all();
+    .all()
+    .map((row) => ({
+      id: row.id,
+      seq_num: row.seq_num,
+      account_id: row.account_id,
+      date: row.date,
+      description: row.description,
+      type: row.type,
+      amount: row.amount,
+      created_by: row.created_by,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+      deleted_at: row.deleted_at,
+      delete_reason: row.delete_reason,
+      bill: formatTransactionBill(row),
+    }));
 }
